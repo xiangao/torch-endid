@@ -63,6 +63,13 @@ def endid_staggered(
     if verbose:
         print(f"Staggered design: {len(cohorts)} cohorts, {len(never_treated_units)} never-treated units")
 
+    units = data.drop_duplicates(ivar)
+    ids = pd.Index(units[ivar])
+    adoption = units[gvar].where(units[gvar].isin(cohorts))
+    strata = list(units.groupby(adoption, dropna=False).indices.values())
+    rng = np.random.default_rng(seed)
+    draws = [np.concatenate([rng.choice(s, len(s), replace=True) for s in strata])
+             for _ in range(nboot)]
     cohort_results = {}
 
     for g in cohorts:
@@ -146,6 +153,9 @@ def endid_staggered(
             warnings.warn(f"Cohort {g_int}: engression failed ({e}).")
             continue
 
+        # Map the same panel draw onto each eligible cross-section.
+        row_for_unit = pd.Index(cs_result["cross_section"][ivar]).get_indexer(ids)
+        indices = [rows[rows >= 0] for rows in (row_for_unit[draw] for draw in draws)]
         # Bootstrap
         try:
             boot_g = bootstrap_endid(
@@ -154,11 +164,10 @@ def endid_staggered(
                 noise_dim=noise_dim, hidden_dim=hidden_dim,
                 num_layer=num_layer, num_epochs=num_epochs,
                 lr=lr, device=device, batch_bootstrap=batch_bootstrap,
-                max_concurrent=max_concurrent, verbose=verbose,
+                max_concurrent=max_concurrent, verbose=verbose, indices=indices,
             )
         except Exception as e:
-            warnings.warn(f"Cohort {g_int}: bootstrap failed ({e}).")
-            continue
+            raise RuntimeError(f"Bootstrap failed for fitted cohort {g_int}") from e
 
         qte_g = pd.DataFrame({
             "quantile": quantiles,
@@ -218,17 +227,16 @@ def _aggregate_cohorts(
     atts = np.array([cr.att for cr in cohort_results.values()])
     att_overall = float(np.sum(weights * atts))
 
-    # Pool bootstrap draws
-    boot_lens = [len(cr.att_boot) for cr in cohort_results.values()]
-    B = min(boot_lens)
-
-    att_boot_overall = np.zeros(B)
-    qte_boot_overall = np.zeros((B, len(quantiles)))
-
-    for i, cr in enumerate(cohort_results.values()):
-        att_boot_overall += weights[i] * cr.att_boot[:B]
-        if cr.qte_boot_mat is not None and len(cr.qte_boot_mat) >= B:
-            qte_boot_overall += weights[i] * cr.qte_boot_mat[:B]
+    att_boot_overall = np.zeros(nboot)
+    qte_boot_overall = np.zeros((nboot, len(quantiles)))
+    for weight, cr in zip(weights, cohort_results.values()):
+        att_boot_overall += weight * cr.att_boot
+        qte_boot_overall += weight * cr.qte_boot_mat
+    valid = np.isfinite(att_boot_overall) & np.isfinite(qte_boot_overall).all(axis=1)
+    if not valid.any():
+        raise RuntimeError("No joint bootstrap replicate succeeded in every fitted cohort")
+    att_boot_overall = att_boot_overall[valid]
+    qte_boot_overall = qte_boot_overall[valid]
 
     se_overall = float(np.std(att_boot_overall, ddof=1))
     ci_lower = float(np.quantile(att_boot_overall, 0.025))

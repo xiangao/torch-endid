@@ -30,6 +30,7 @@ def bootstrap_endid(
     max_concurrent: int = 4,
     seed: int | None = None,
     verbose: bool = True,
+    indices: list[np.ndarray] | None = None,
 ) -> dict:
     """Bootstrap inference for ATT and QTE.
 
@@ -50,6 +51,7 @@ def bootstrap_endid(
         max_concurrent: Max concurrent models for batched bootstrap.
         seed: Random seed.
         verbose: Show progress bar.
+        indices: Optional cross-section row indices for each joint panel draw.
 
     Returns:
         dict with: att_mean, se, ci_lower, ci_upper, att_boot,
@@ -69,17 +71,17 @@ def bootstrap_endid(
         att_boot, qte_boot_mat = _batched_bootstrap(
             Y, D, controls, nboot, quantiles, nsample,
             noise_dim, hidden_dim, num_layer, num_epochs, lr,
-            device, max_concurrent, verbose,
+            device, max_concurrent, verbose, indices,
         )
     else:
         att_boot, qte_boot_mat = _sequential_bootstrap(
             Y, D, controls, nboot, quantiles, nsample,
             noise_dim, hidden_dim, num_layer, num_epochs, lr,
-            device, verbose,
+            device, verbose, indices,
         )
 
     # Remove failed replicates
-    valid = ~np.isnan(att_boot)
+    valid = np.isfinite(att_boot) & np.isfinite(qte_boot_mat).all(axis=1)
     att_valid = att_boot[valid]
     qte_valid = qte_boot_mat[valid]
 
@@ -101,22 +103,23 @@ def bootstrap_endid(
         "se": se,
         "ci_lower": ci_lower,
         "ci_upper": ci_upper,
-        "att_boot": att_valid,
+        "att_boot": att_valid if indices is None else att_boot,
         "qte_mean": qte_mean,
         "qte_se": qte_se,
         "qte_ci_lower": qte_ci_lower,
         "qte_ci_upper": qte_ci_upper,
-        "qte_boot_mat": qte_valid,
+        "qte_boot_mat": qte_valid if indices is None else qte_boot_mat,
     }
 
 
 def _one_replicate(
     Y, D, controls, quantiles, nsample,
-    noise_dim, hidden_dim, num_layer, num_epochs, lr, device,
+    noise_dim, hidden_dim, num_layer, num_epochs, lr, device, idx=None,
 ) -> tuple[float, list[float]]:
     """Run a single bootstrap replicate."""
     n = len(Y)
-    idx = torch.randint(0, n, (n,))
+    if idx is None:
+        idx = torch.randint(0, n, (n,))
 
     Y_b = Y[idx]
     D_b = D[idx]
@@ -142,7 +145,7 @@ def _one_replicate(
 def _sequential_bootstrap(
     Y, D, controls, nboot, quantiles, nsample,
     noise_dim, hidden_dim, num_layer, num_epochs, lr,
-    device, verbose,
+    device, verbose, indices=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Sequential bootstrap — one model at a time."""
     att_boot = np.full(nboot, np.nan)
@@ -153,6 +156,7 @@ def _sequential_bootstrap(
         att_b, qte_b = _one_replicate(
             Y, D, controls, quantiles, nsample,
             noise_dim, hidden_dim, num_layer, num_epochs, lr, device,
+            None if indices is None else indices[b],
         )
         att_boot[b] = att_b
         qte_boot[b] = qte_b
@@ -177,6 +181,7 @@ def _batched_bootstrap(
     device: str | None,
     max_concurrent: int,
     verbose: bool,
+    indices=None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Batched GPU bootstrap — train multiple models concurrently.
 
@@ -209,7 +214,7 @@ def _batched_bootstrap(
         valid_mask = [True] * chunk_size
 
         for j in range(chunk_size):
-            idx = torch.randint(0, n, (n,))
+            idx = torch.randint(0, n, (n,)) if indices is None else indices[start + j]
             Y_b = Y[idx]
             D_b = D[idx]
             ctrl_b = controls[idx] if controls is not None else None

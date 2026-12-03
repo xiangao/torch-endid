@@ -63,6 +63,8 @@ result = EndidResult.load("result.pt")
 
 ## Staggered Adoption
 
+The bootstrap resamples units within adoption cohorts, including the never-treated group. Each replicate uses the same copies of a shared control in every eligible comparison. Aggregate inference uses replicates that succeeded in all fitted cohorts.
+
 ```python
 # Staggered DiD with treatment cohorts
 result = endid(

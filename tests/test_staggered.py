@@ -91,3 +91,15 @@ class TestEndidStaggered:
         # All cohorts have 5 treated units → equal weights
         n_cohorts = len(result.cohort_results)
         assert n_cohorts >= 2  # At least 2 cohorts should be estimated
+
+def test_failed_cohort_draws_keep_their_replicate_id():
+    from types import SimpleNamespace
+    import numpy as np
+    from torch_endid.staggered import _aggregate_cohorts
+
+    def cohort(values):
+        draws = np.array(values)
+        return SimpleNamespace(n_treated=1, att=0, att_boot=draws, qte_boot_mat=draws[:, None])
+
+    result = _aggregate_cohorts({"a": cohort([1,np.nan,5,9]), "b": cohort([1,3,np.nan,9])}, [.5], 4)
+    np.testing.assert_equal(result["att_boot"], [1,9])
