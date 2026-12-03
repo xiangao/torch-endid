@@ -3,23 +3,26 @@
 [![docs](https://img.shields.io/badge/docs-site-blue.svg)](https://xiangao.github.io/torch-endid/)
 
 `torch-endid` combines the panel transformations from
-[lwdid](https://github.com/xwshen51/lwdid) with
+[lwdid](https://github.com/gorgeousfish/lwdid-py) with
 [torch-engression](../torch-engression/) distributional regression. It reports
 the ATT, quantile treatment effects, and simulated counterfactual distributions
 from panel data.
 
 ## Installation
 
-```bash
-pip install torch-endid
-```
-
-Or from source:
+From a source checkout:
 
 ```bash
 git clone https://github.com/xiangao/torch-endid
 cd torch-endid
-pip install -e .
+uv sync --extra dev
+```
+
+With pip, install the companion distribution before the checkout:
+
+```bash
+python -m pip install "git+https://github.com/xiangao/torch-engression.git@73b62293091e1da5ead31931ce219f262acaa8fe"
+python -m pip install -e .
 ```
 
 Requires PyTorch >= 2.0, torch-engression >= 0.1.0, and lwdid >= 0.2.3.

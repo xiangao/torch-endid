@@ -13,7 +13,9 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -e ".[dev]" || pip install -e . && pip install pytest
+        run: |
+          python -m pip install "git+https://github.com/xiangao/torch-engression.git@73b62293091e1da5ead31931ce219f262acaa8fe"
+          python -m pip install -e ".[dev]"
       - name: Run tests
         run: pytest tests/ -v
 

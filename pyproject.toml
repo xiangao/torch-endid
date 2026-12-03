@@ -26,7 +26,7 @@ dev = [
 ]
 
 [tool.uv.sources]
-torch-engression = { path = "../torch-engression", editable = true }
+torch-engression = { git = "https://github.com/xiangao/torch-engression.git", rev = "73b62293091e1da5ead31931ce219f262acaa8fe" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/torch_endid"]
