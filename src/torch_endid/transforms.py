@@ -25,8 +25,9 @@ def transform_panel_to_cross_section(
 ) -> dict:
     """Transform panel data to cross-section and extract tensors.
 
-    Calls lwdid's apply_rolling_transform, then extracts the firstpost
-    cross-section with outcome, treatment indicator, and controls as tensors.
+    Which row do we keep for a person observed for ten years? After using
+    apply_rolling_transform from lwdid we take the firstpost row. We return the outcome,
+    treatment indicator and controls for this cross section as tensors.
 
     Args:
         data: Long-format panel DataFrame.

@@ -2,5 +2,5 @@
 
 GPU-accelerated distributional difference-in-differences via engression.
 
-See the [examples](examples.md) page for the benchmark notebook and generated figures.
+I put the benchmark notebook and the figures I got from it on the [examples](examples.md) page.
 

@@ -34,8 +34,10 @@ def bootstrap_endid(
 ) -> dict:
     """Bootstrap inference for ATT and QTE.
 
-    Resamples units with replacement, refits engression on each replicate,
-    computes ATT and QTE. Returns SEs and percentile CIs.
+    In a sample of 100 people I draw 100 names with replacement. If I draw the same person
+    three times I keep all three copies. I fit engression again and save the ATT and QTE.
+    I use the standard deviations across bootstrap samples for the standard errors and the
+    percentiles for the confidence intervals.
 
     Args:
         Y: Residualized outcomes (n,).
@@ -185,9 +187,9 @@ def _batched_bootstrap(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Batched GPU bootstrap — train multiple models concurrently.
 
-    Partitions nboot into chunks of max_concurrent. Within each chunk,
-    creates separate Engressor instances and trains them with interleaved
-    epochs to maximize GPU utilization.
+    How many fits can I run together? I set max_concurrent to that number and split the nboot
+    fits accordingly. Each fit gets its own Engressor. I interleave the epochs so the GPU
+    has less time to wait.
     """
     from torch_engression.utils import auto_device
 

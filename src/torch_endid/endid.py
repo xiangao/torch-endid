@@ -40,9 +40,9 @@ def endid(
 ) -> EndidResult:
     """GPU-accelerated distributional difference-in-differences.
 
-    Combines lwdid panel transformations with torch-engression distributional
-    regression to produce ATT, quantile treatment effects (QTE), and
-    counterfactual distributions.
+    Suppose we want the effect at the median as well as the ATT. We use lwdid to transform the
+    panel and torch-engression to estimate the counterfactual distributions. We take
+    differences of quantiles for the QTE.
 
     Args:
         data: Long-format panel DataFrame.

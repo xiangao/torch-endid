@@ -39,9 +39,9 @@ def endid_staggered(
 ) -> EndidResult:
     """Staggered adoption DiD via engression.
 
-    For each treatment cohort, constructs a cross-section from cohort-treated
-    units + control units, fits engression, and runs bootstrap inference.
-    Aggregates across cohorts using n_treated weights.
+    Suppose we have two cohorts. For the first I take just the people in that cohort and the
+    controls. I fit engression on this cross section and use the bootstrap for inference.
+    I do the same for the second and weight the two estimates by n_treated.
     """
     if quantiles is None:
         quantiles = [round(q, 1) for q in np.arange(0.1, 1.0, 0.1).tolist()]

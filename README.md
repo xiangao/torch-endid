@@ -66,7 +66,9 @@ result = EndidResult.load("result.pt")
 
 ## Staggered Adoption
 
-The bootstrap resamples units within adoption cohorts, including the never-treated group. Each replicate uses the same copies of a shared control in every eligible comparison. Aggregate inference uses replicates that succeeded in all fitted cohorts.
+Suppose we use a control county for three cohorts. When we draw it twice in a bootstrap
+sample we use it twice for all three. We draw within cohorts including the never treated and
+use a draw for the aggregate only when we get an estimate for every fitted cohort.
 
 ```python
 # Staggered DiD with treatment cohorts
@@ -100,9 +102,9 @@ cross-section size:
 
 (nboot=5-10, num_epochs=200, GTX 1080 Ti)
 
-For small cross sections, which are common in DiD, GPU overhead can dominate.
-For larger panels the GPU can help. I would usually start on CPU and switch
-only if the panel is large enough.
+I usually start on the CPU. How many units do we have in a given year? In the small cross
+sections we often have in DiD it can take longer to set up the calculation on the GPU than
+we save by using it. With a large panel I would try the GPU.
 
 ```python
 # Auto-detect GPU (default)

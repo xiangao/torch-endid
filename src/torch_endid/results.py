@@ -27,8 +27,8 @@ class CohortResult:
 class EndidResult:
     """Result container for endid estimation.
 
-    Contains ATT, QTE, bootstrap distributions, fitted model,
-    and methods for summary, plotting, and serialization.
+    Where do we find the bootstrap draws? We keep them with the ATT, QTE and fitted model. We
+    can print a summary, make a plot and serialize the result.
     """
     design: str  # "common_timing" or "staggered"
     att: float

@@ -94,9 +94,9 @@ def _compute_effects(
 ) -> tuple[float, dict, np.ndarray, np.ndarray]:
     """Compute ATT and QTE from a fitted engression model.
 
-    For each treated unit, compares predictions at (D=1, controls_i) vs
-    (D=0, controls_i), then averages. This respects Jensen's inequality
-    for nonlinear models.
+    Why don’t we just predict for a person with the average controls? With a nonlinear
+    regression we have Jensen’s inequality to worry about. We predict at (D=1, controls_i)
+    and (D=0, controls_i) for each treated person and then average the differences.
 
     Returns:
         (att, qte_dict, samples_treated, samples_control)
